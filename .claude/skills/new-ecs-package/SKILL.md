@@ -100,8 +100,12 @@ export const myThing2D = (registry: Registry, ctx: Context) => {
 
 ## 3. Register it
 
-Nothing in code: the manifest's `contents` already points at `components/` and `systems/`, and
-`tsconfig.json` builds `packages/**/*.ts`. Update by hand:
+Nothing in code for the item: the manifest's `contents` already points at `components/` and
+`systems/`, and `tsconfig.json` builds `packages/**/*.ts`. A new root helper file from step 2 is not
+covered: `nf publish` packs only `contents`, so add `{ "kind": "asset", "path": "<file>.ts" }` for it
+(`asset` is the one kind the editor catalog doesn't turn into items); `test/publish.spec.ts` fails
+without it, and `test/strict.spec.ts` checks the sources under `exactOptionalPropertyTypes`
+(`?: T | undefined` for optional fields). Update by hand:
 
 - `packages/<pkg>/README.md`: one line for the item (and with which system it works);
 - a new system: its place in _Order of the systems_ in `docs/default-packages.md`, and the order
@@ -133,6 +137,8 @@ Nothing in code: the manifest's `contents` already points at `components/` and `
   ]
 }
 ```
+
+A root helper file adds `{ "kind": "asset", "path": "<file>.ts" }` to `contents` (step 3).
 
 - `dependencies`: the `@nanoforge/*` packages its files import, nothing else (drop the key if none,
   like `basics-2d`), each at the dependency's current major (`^<its manifest major>.0.0`); `^1.0.0` for

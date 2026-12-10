@@ -118,9 +118,14 @@ editor reads each item from its `.ts` file (NanoForge-dev/editor
 
 ## Registering a new item
 
-Nothing to register in code: every manifest's `contents` points at the folders
+Nothing to register in code for an item: every manifest's `contents` points at the folders
 (`{ "kind": "@nanoforge/ecs:component", "path": "components/" }` and `…:system` on `systems/`), and
-`tsconfig.json` builds every `packages/**/*.ts`. By hand:
+`tsconfig.json` builds every `packages/**/*.ts`. A helper `.ts` file at the package root
+(`collisions.ts`) is different: `nf publish` packs only what `contents` lists, so list it as
+`{ "kind": "asset", "path": "<file>.ts" }`. `asset` is the one kind the editor catalog doesn't turn
+into items. `test/publish.spec.ts` fails when a packed file imports one that isn't packed, and
+`test/strict.spec.ts` compiles the sources with `exactOptionalPropertyTypes` (set by
+`nf new --strict`): an optional field is typed `?: T | undefined`. By hand:
 
 - the package's `README.md`: one line for the item;
 - a new system: its place in _Order of the systems_ in `docs/default-packages.md`, and in its
