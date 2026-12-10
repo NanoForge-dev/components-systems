@@ -11,7 +11,7 @@ export interface DeviceRead {
   moveY: number;
   jump: boolean;
   fire: boolean;
-  aim?: { x: number; y: number };
+  aim?: { x: number; y: number } | undefined;
 }
 
 /**
