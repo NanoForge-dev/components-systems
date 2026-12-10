@@ -18,7 +18,7 @@ export class DrawableText2D {
   name = "DrawableText2D";
 
   /** The text on screen, made by `draw2D` the first time it draws it. */
-  shape?: Text;
+  shape?: Text | undefined;
 
   constructor(
     /** What is written. @group Text */

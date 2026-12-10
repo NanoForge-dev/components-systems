@@ -21,7 +21,7 @@ export class DrawableCircle2D {
   name = "DrawableCircle2D";
 
   /** The circle on screen, made by `draw2D` the first time it draws it. */
-  shape?: Circle;
+  shape?: Circle | undefined;
 
   constructor(
     /** In pixels. @group Shape */
