@@ -1,7 +1,7 @@
 {
   "type": "package",
   "name": "@nanoforge/graphics-2d",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Draw entities in 2D: rectangles, circles and texts with a color or an image, sprite animations, facing, fading, a camera and a HUD.",
   "keywords": [
     "graphics",
