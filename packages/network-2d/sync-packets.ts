@@ -28,9 +28,11 @@ const isMove2D = (data: unknown): data is Move2D =>
 /** Whether `data` is a `Sync2D`: exactly one of `move`, `remove` or `present`, well formed. */
 const isSync2D = (data: unknown): data is Sync2D => {
   if (!isObject(data) || Object.keys(data).length !== 1) return false;
-  if ("move" in data) return isMove2D(data.move);
-  if ("remove" in data) return Number.isFinite(data.remove);
-  return Array.isArray(data.present) && data.present.every((id: unknown) => Number.isFinite(id));
+  if ("move" in data) return isMove2D(data["move"]);
+  if ("remove" in data) return Number.isFinite(data["remove"]);
+  return (
+    Array.isArray(data["present"]) && data["present"].every((id: unknown) => Number.isFinite(id))
+  );
 };
 
 /**
