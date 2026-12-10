@@ -124,8 +124,10 @@ Nothing to register in code for an item: every manifest's `contents` points at t
 (`collisions.ts`) is different: `nf publish` packs only what `contents` lists, so list it as
 `{ "kind": "asset", "path": "<file>.ts" }`. `asset` is the one kind the editor catalog doesn't turn
 into items. `test/publish.spec.ts` fails when a packed file imports one that isn't packed, and
-`test/strict.spec.ts` compiles the sources with `exactOptionalPropertyTypes` (set by
-`nf new --strict`): an optional field is typed `?: T | undefined`. By hand:
+`test/strict.spec.ts` compiles the sources with the options of a `nf new` project, with and
+without `--strict`: an optional field is typed `?: T | undefined` (`exactOptionalPropertyTypes`),
+and a `Record<string, unknown>` is read with brackets (`noPropertyAccessFromIndexSignature`, on
+without `--strict`). By hand:
 
 - the package's `README.md`: one line for the item;
 - a new system: its place in _Order of the systems_ in `docs/default-packages.md`, and in its
