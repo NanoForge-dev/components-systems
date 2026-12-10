@@ -28,6 +28,11 @@
   },
   "contents": [
     { "kind": "@nanoforge/ecs:component", "path": "components/" },
-    { "kind": "@nanoforge/ecs:system", "path": "systems/" }
+    { "kind": "@nanoforge/ecs:system", "path": "systems/" },
+    { "kind": "asset", "path": "drawable-of.ts" },
+    { "kind": "asset", "path": "face-toward.ts" },
+    { "kind": "asset", "path": "hud-layer.ts" },
+    { "kind": "asset", "path": "image-fill.ts" },
+    { "kind": "asset", "path": "world.ts" }
   ]
 }
