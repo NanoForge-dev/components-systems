@@ -16,9 +16,11 @@ import { Scale3D } from "@nanoforge/basics-3d/components/scale-3d";
 import { Box3D } from "../components/box-3d";
 import { Camera3D } from "../components/camera-3d";
 import { Light3D } from "../components/light-3d";
+import { Model3D } from "../components/model-3d";
 import { Object3DComponent } from "../components/object-3d-component";
 import { Plane3D } from "../components/plane-3d";
 import { Sphere3D } from "../components/sphere-3d";
+import { loadModel3D } from "../model-loader";
 import { type Params3D, applyTransform3D, disposeObject3D, toObject3D } from "../object-3d";
 
 /**
@@ -51,7 +53,7 @@ const NO_ROTATION = { x: 0, y: 0, z: 0 };
 const objectOf = new WeakMap<object, Object3D>();
 
 /** The components that get an object in the scene, by the key the ECS gives them in a zipper. */
-const KINDS = { Box3D, Sphere3D, Plane3D, Light3D, Object3DComponent };
+const KINDS = { Box3D, Sphere3D, Plane3D, Light3D, Object3DComponent, Model3D };
 
 const addDefaultLight = (scene: Scene) => {
   const sun = new DirectionalLight(0xffffff, 2.5);
@@ -64,14 +66,14 @@ const addDefaultLight = (scene: Scene) => {
 
 /**
  * Shows the 3D components in the scene of `@nanoforge-dev/graphics-3d`: `Box3D`, `Sphere3D`,
- * `Plane3D`, `Light3D` and `Object3DComponent`, placed by `Position3D`, `Rotation3D` and `Scale3D`
- * (basics-3d). The first active `Camera3D` moves the camera. Add it after the systems that move
- * entities.
+ * `Plane3D`, `Light3D`, `Object3DComponent` and `Model3D`, placed by `Position3D`, `Rotation3D` and
+ * `Scale3D` (basics-3d). The first active `Camera3D` moves the camera. Add it after the systems that
+ * move entities.
  *
  * @remarks
  * Each component gets its Three.js object the first frame it is seen, which follows its fields
  * after that. A removed component, or a killed entity, loses its object: what `draw3D` made (a
- * shape, a light) is disposed, and an `Object3DComponent`'s object is only taken out of the scene,
+ * shape, a light, a loaded model) is disposed, and an `Object3DComponent`'s object is only taken out of the scene,
  * since the game owns it and may share its geometries, materials and textures. Until the scene has
  * a light, it gets a default one (ambient and sun), so shapes are not black. The first active
  * `Camera3D` gives the camera its lens and the pose of its entity (`Position3D`, `Rotation3D`).
@@ -103,10 +105,14 @@ export const draw3D = (registry: Registry, ctx: Context) => {
       .forEach((row: { id: number } & Record<string, Params3D | undefined>) => {
         const component = row[key];
         if (!component) return;
-        const object = toObject3D(component, objectOf.get(component));
+        const previous = objectOf.get(component);
+        const object = toObject3D(component, previous);
         objectOf.set(component, object);
         if (!markOf(object)) mark(object, key !== "Object3DComponent");
         if (object.parent !== scene) scene.add(object);
+        // After `scene.add`: a load that ends once the group has no parent is dropped.
+        if (object !== previous && component.name === "Model3D")
+          void loadModel3D(object as Group, component.path, ctx.assets);
         place(object, row.id);
         // A sun at its target (the origin, where a bare Position3D puts it) has no direction.
         if (object instanceof DirectionalLight && object.position.equals(object.target.position))
