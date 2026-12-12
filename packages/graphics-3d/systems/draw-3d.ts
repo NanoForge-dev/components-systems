@@ -35,11 +35,11 @@ interface Mark {
 }
 
 const mark = (object: Object3D, made: boolean, defaultLight?: true) => {
-  object.userData.draw3D = { uuid: object.uuid, made, ...(defaultLight && { defaultLight }) };
+  object.userData["draw3D"] = { uuid: object.uuid, made, ...(defaultLight && { defaultLight }) };
 };
 
 const markOf = (object: Object3D): Mark | undefined => {
-  const found = object.userData.draw3D as Mark | undefined;
+  const found = object.userData["draw3D"] as Mark | undefined;
   return found?.uuid === object.uuid ? found : undefined;
 };
 
@@ -138,7 +138,7 @@ export const draw3D = (registry: Registry, ctx: Context) => {
   for (const child of [...scene.children]) {
     const found = markOf(child);
     if (!found || drawn.has(child)) continue;
-    delete child.userData.draw3D;
+    delete child.userData["draw3D"];
     if (found.made) disposeObject3D(child);
     else child.removeFromParent();
   }

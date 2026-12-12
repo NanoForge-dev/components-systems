@@ -13,6 +13,7 @@
   },
   "contents": [
     { "kind": "@nanoforge/ecs:component", "path": "components/" },
-    { "kind": "@nanoforge/ecs:system", "path": "systems/" }
+    { "kind": "@nanoforge/ecs:system", "path": "systems/" },
+    { "kind": "asset", "path": "object-3d.ts" }
   ]
 }
