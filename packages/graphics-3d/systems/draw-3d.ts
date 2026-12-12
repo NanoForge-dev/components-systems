@@ -3,10 +3,10 @@ import type { Registry } from "@nanoforge-dev/ecs";
 import "@nanoforge-dev/graphics-3d";
 import {
   AmbientLight,
-  type Camera,
   DirectionalLight,
   Group,
   type Object3D,
+  PerspectiveCamera,
   type Scene,
 } from "@nanoforge-dev/graphics-3d/three";
 import { Position3D } from "@nanoforge/basics-3d/components/position-3d";
@@ -21,35 +21,60 @@ import { Plane3D } from "../components/plane-3d";
 import { Sphere3D } from "../components/sphere-3d";
 import { type Params3D, applyTransform3D, disposeObject3D, toObject3D } from "../object-3d";
 
-/** What `draw3D` added to one app's scene. */
-interface Shown {
-  objects: Map<object, Object3D>;
-  defaultCamera: Camera;
-  defaultLight?: Object3D;
+/**
+ * What `draw3D` put in the scene is marked, so the scene itself says what it showed: the next frame,
+ * a marked object nothing shows any more goes, even after this module is evaluated again. The mark
+ * holds the object's own `uuid`: `clone()` copies `userData` but not the `uuid`, so a clone the
+ * game adds by hand is not taken for one of them.
+ */
+interface Mark {
+  uuid: string;
+  /** Made by `draw3D` (shapes, lights), so disposed with it; else the game's, only removed. */
+  made: boolean;
+  defaultLight?: true;
 }
 
-/** Per scene, not per module: a restart makes a new scene. */
-const shownIn = new WeakMap<Scene, Shown>();
+const mark = (object: Object3D, made: boolean, defaultLight?: true) => {
+  object.userData.draw3D = { uuid: object.uuid, made, ...(defaultLight && { defaultLight }) };
+};
 
-/** The components `draw3D` shows, by the key the ECS gives them in a zipper. */
-const KINDS = { Box3D, Sphere3D, Plane3D, Light3D, Camera3D, Object3DComponent };
+const markOf = (object: Object3D): Mark | undefined => {
+  const found = object.userData.draw3D as Mark | undefined;
+  return found?.uuid === object.uuid ? found : undefined;
+};
 
-const defaultLight = () => {
+/** Where the library's camera starts, for a `Camera3D` without `Position3D` or `Rotation3D`. */
+const CAMERA_START = { x: 0, y: 0, z: 5 };
+const NO_ROTATION = { x: 0, y: 0, z: 0 };
+
+/** The object of each component, made by `toObject3D`. */
+const objectOf = new WeakMap<object, Object3D>();
+
+/** The components that get an object in the scene, by the key the ECS gives them in a zipper. */
+const KINDS = { Box3D, Sphere3D, Plane3D, Light3D, Object3DComponent };
+
+const addDefaultLight = (scene: Scene) => {
   const sun = new DirectionalLight(0xffffff, 2.5);
   sun.position.set(5, 10, 7);
-  return new Group().add(new AmbientLight(0xffffff, 0.5), sun);
+  const light = new Group().add(new AmbientLight(0xffffff, 0.5), sun);
+  mark(light, true, true);
+  scene.add(light);
+  return light;
 };
 
 /**
  * Shows the 3D components in the scene of `@nanoforge-dev/graphics-3d`: `Box3D`, `Sphere3D`,
- * `Plane3D`, `Light3D`, `Camera3D` and `Object3DComponent`, placed by `Position3D`, `Rotation3D`
- * and `Scale3D` (basics-3d). Add it after the systems that move entities.
+ * `Plane3D`, `Light3D` and `Object3DComponent`, placed by `Position3D`, `Rotation3D` and `Scale3D`
+ * (basics-3d). The first active `Camera3D` moves the camera. Add it after the systems that move
+ * entities.
  *
  * @remarks
  * Each component gets its Three.js object the first frame it is seen, which follows its fields
- * after that. A removed component, or a killed entity, loses its object, and its geometries,
- * materials and textures are disposed. The first active `Camera3D` is the one shown. Until the
- * scene has a light, it gets a default one (ambient and sun), so shapes are not black.
+ * after that. A removed component, or a killed entity, loses its object: what `draw3D` made (a
+ * shape, a light) is disposed, and an `Object3DComponent`'s object is only taken out of the scene,
+ * since the game owns it and may share its geometries, materials and textures. Until the scene has
+ * a light, it gets a default one (ambient and sun), so shapes are not black. The first active
+ * `Camera3D` gives the camera its lens and the pose of its entity (`Position3D`, `Rotation3D`).
  *
  * @system
  * @side client
@@ -57,10 +82,7 @@ const defaultLight = () => {
 export const draw3D = (registry: Registry, ctx: Context) => {
   // An app without Graphics3DLibrary has no `ctx.graphics`, or graphics-2d's.
   if (!ctx.graphics?.scene) return;
-  const { scene } = ctx.graphics;
-  let shown = shownIn.get(scene);
-  if (!shown)
-    shownIn.set(scene, (shown = { objects: new Map(), defaultCamera: ctx.graphics.camera }));
+  const { scene, camera } = ctx.graphics;
 
   const positions = new Map<number, Position3D>(
     registry.getIndexedZipper([Position3D]).map(({ id, Position3D }) => [id, Position3D]),
@@ -71,39 +93,53 @@ export const draw3D = (registry: Registry, ctx: Context) => {
   const scales = new Map<number, Scale3D>(
     registry.getIndexedZipper([Scale3D]).map(({ id, Scale3D }) => [id, Scale3D]),
   );
+  const place = (object: Object3D, id: number) =>
+    applyTransform3D(object, positions.get(id), rotations.get(id), scales.get(id));
 
-  const objects = new Map<object, Object3D>();
-  let camera: Object3D | undefined;
+  const drawn = new Set<Object3D>();
   for (const [key, Kind] of Object.entries(KINDS))
     registry
       .getIndexedZipper([Kind])
       .forEach((row: { id: number } & Record<string, Params3D | undefined>) => {
         const component = row[key];
         if (!component) return;
-        const previous = shown.objects.get(component);
-        const object = toObject3D(component, previous);
-        if (object !== previous) {
-          if (previous) disposeObject3D(previous);
-          scene.add(object);
-        }
-        applyTransform3D(object, positions.get(row.id), rotations.get(row.id), scales.get(row.id));
-        objects.set(component, object);
-        if (component.name === "Camera3D" && component.active) camera ??= object;
+        const object = toObject3D(component, objectOf.get(component));
+        objectOf.set(component, object);
+        if (!markOf(object)) mark(object, key !== "Object3DComponent");
+        if (object.parent !== scene) scene.add(object);
+        place(object, row.id);
+        // A sun at its target (the origin, where a bare Position3D puts it) has no direction.
+        if (object instanceof DirectionalLight && object.position.equals(object.target.position))
+          object.position.set(5, 10, 7);
+        drawn.add(object);
       });
 
-  // `killEntity` and `removeComponent` don't tell: an object whose component is gone goes here.
-  for (const [component, object] of shown.objects)
-    if (!objects.has(component)) disposeObject3D(object);
-  shown.objects = objects;
+  const active = registry
+    .getIndexedZipper([Camera3D])
+    .find(({ Camera3D }: { Camera3D: Camera3D }) => Camera3D.active);
+  if (active) {
+    if (camera instanceof PerspectiveCamera) toObject3D(active.Camera3D, camera);
+    // Each Camera3D has its own pose, not what the previous one left; a scale would only skew picking.
+    applyTransform3D(
+      camera,
+      positions.get(active.id) ?? CAMERA_START,
+      rotations.get(active.id) ?? NO_ROTATION,
+    );
+  }
 
-  const next = (camera as Camera | undefined) ?? shown.defaultCamera;
-  if (ctx.graphics.camera !== next) ctx.graphics.camera = next;
+  // Any light counts, nested ones too (a loaded model's), but not the default light's own or one about to go.
+  const defaultLight = scene.children.find((child) => markOf(child)?.defaultLight);
+  const lit = scene
+    .getObjectsByProperty("isLight", true)
+    .some((light) => light.parent !== defaultLight && (drawn.has(light) || !markOf(light)));
+  if (!lit) drawn.add(defaultLight ?? addDefaultLight(scene));
 
-  // shortcut: only top-level lights count, not one inside an Object3DComponent's group; traverse if someone hits it.
-  const lit = scene.children.some((child) => "isLight" in child);
-  if (!lit && !shown.defaultLight) scene.add((shown.defaultLight = defaultLight()));
-  if (lit && shown.defaultLight) {
-    disposeObject3D(shown.defaultLight);
-    shown.defaultLight = undefined;
+  // `killEntity` and `removeComponent` don't tell: a marked object nothing showed this frame goes.
+  for (const child of [...scene.children]) {
+    const found = markOf(child);
+    if (!found || drawn.has(child)) continue;
+    delete child.userData.draw3D;
+    if (found.made) disposeObject3D(child);
+    else child.removeFromParent();
   }
 };

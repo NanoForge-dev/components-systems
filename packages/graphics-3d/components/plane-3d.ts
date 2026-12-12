@@ -19,7 +19,7 @@ export class Plane3D {
     public width = 1,
     /** Units along the y axis, before any rotation. @group Plane */
     public height = 1,
-    /** Any CSS color. @group Plane @preset color */
+    /** A color: `#rrggbb`, `rgb(…)`, `hsl(…)` or a CSS name. @group Plane @preset color */
     public color = "#ffffff",
   ) {}
 }

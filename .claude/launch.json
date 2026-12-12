@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "graphics-3d-demo-editor",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=$HOME/.nvm/versions/node/v26.10.0/bin:$PATH && cd $HOME/nf/playground/graphics-3d-demo && exec pnpm exec nf editor . --port 5181 --no-open"
+      ],
+      "port": 5181
+    }
+  ]
+}

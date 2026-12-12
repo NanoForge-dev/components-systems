@@ -5,7 +5,9 @@ import {
   type Color,
   DirectionalLight,
   DoubleSide,
-  Light,
+  FrontSide,
+  Group,
+  type Light,
   MathUtils,
   Mesh,
   MeshStandardMaterial,
@@ -51,8 +53,9 @@ export interface Xyz {
  *
  * @remarks
  * Uses only Three.js, no ECS and no `ctx`. Pass the object it returned last time as `previous`: it
- * comes back updated when it can be, and a new object when it can't (a light whose `kind` changed).
- * The caller then removes and disposes the previous one ({@link disposeObject3D}).
+ * comes back updated, or a new object when it can't be (a light whose `kind` changed), and then the
+ * caller disposes the previous one ({@link disposeObject3D}). Changes are found by comparing with
+ * the object itself: a geometry's `parameters`, a light's class, a camera's lens.
  */
 export const toObject3D = (params: Params3D, previous?: Object3D): Object3D => {
   switch (params.name) {
@@ -65,7 +68,10 @@ export const toObject3D = (params: Params3D, previous?: Object3D): Object3D => {
     case "Camera3D":
       return cameraFor(params, previous);
     case "Object3DComponent":
-      return params.object;
+      // The editor's live edits write JSON: anything but an Object3D keeps what was shown.
+      return (params.object as Partial<Object3D> | undefined)?.isObject3D
+        ? params.object
+        : (previous ?? new Group());
   }
 };
 
@@ -98,21 +104,40 @@ export const disposeObject3D = (object: Object3D) => {
   });
 };
 
-/** Sets a color only when its CSS string changed: parsing it every frame is wasted work. */
-const paint = (object: Object3D, color: Color, value: string) => {
-  if (object.userData.color === value) return;
+/** The CSS string each color was last set from: an invalid one warns at each `set`. */
+const colorSource = new WeakMap<Color, string>();
+
+/** Sets a color from a CSS string, only when the string changed. */
+const paint = (color: Color, value: string) => {
+  if (colorSource.get(color) === value) return;
   color.set(value);
-  object.userData.color = value;
+  colorSource.set(color, value);
 };
 
-const geometryFor = (params: ShapeParams) => {
+/** The geometry of a shape: `current` when it already has this shape and size. */
+const geometryFor = (params: ShapeParams, current?: BufferGeometry): BufferGeometry => {
   switch (params.name) {
-    case "Box3D":
-      return new BoxGeometry(params.width, params.height, params.depth);
-    case "Sphere3D":
-      return new SphereGeometry(params.radius, 32, 16);
-    case "Plane3D":
-      return new PlaneGeometry(params.width, params.height);
+    case "Box3D": {
+      const { width, height, depth } = params;
+      const same =
+        current instanceof BoxGeometry &&
+        current.parameters.width === width &&
+        current.parameters.height === height &&
+        current.parameters.depth === depth;
+      return same ? current : new BoxGeometry(width, height, depth);
+    }
+    case "Sphere3D": {
+      const same = current instanceof SphereGeometry && current.parameters.radius === params.radius;
+      return same ? current : new SphereGeometry(params.radius, 32, 16);
+    }
+    case "Plane3D": {
+      const { width, height } = params;
+      const same =
+        current instanceof PlaneGeometry &&
+        current.parameters.width === width &&
+        current.parameters.height === height;
+      return same ? current : new PlaneGeometry(width, height);
+    }
   }
 };
 
@@ -120,44 +145,36 @@ const meshFor = (params: ShapeParams, previous?: Object3D) => {
   const mesh =
     previous instanceof Mesh
       ? (previous as Mesh<BufferGeometry, MeshStandardMaterial>)
-      : new Mesh(undefined, new MeshStandardMaterial());
-  // The geometry is rebuilt only when a size changed.
-  const size =
-    params.name === "Sphere3D"
-      ? [params.radius]
-      : [params.width, params.height, params.name === "Box3D" ? params.depth : 0];
-  const shape = `${params.name}:${size.join()}`;
-  if (mesh.userData.shape !== shape) {
+      : new Mesh(
+          undefined,
+          new MeshStandardMaterial({ side: params.name === "Plane3D" ? DoubleSide : FrontSide }),
+        );
+  const geometry = geometryFor(params, mesh.geometry);
+  if (geometry !== mesh.geometry) {
     mesh.geometry.dispose();
-    mesh.geometry = geometryFor(params);
-    mesh.userData.shape = shape;
+    mesh.geometry = geometry;
   }
-  if (params.name === "Plane3D") mesh.material.side = DoubleSide;
-  paint(mesh, mesh.material.color, params.color);
+  paint(mesh.material.color, params.color);
   return mesh;
 };
 
-const LIGHTS = {
-  ambient: () => new AmbientLight(),
-  directional: () => {
-    const light = new DirectionalLight();
-    light.position.set(5, 10, 7);
-    return light;
-  },
-  point: () => new PointLight(),
-};
+const LIGHTS = { ambient: AmbientLight, directional: DirectionalLight, point: PointLight };
 
 const lightFor = (params: Params<Light3D, "Light3D">, previous?: Object3D) => {
-  const light =
-    previous instanceof Light && previous.userData.kind === params.kind
-      ? previous
-      : LIGHTS[params.kind]();
-  light.userData.kind = params.kind;
-  paint(light, light.color, params.color);
+  // A kind from hand-written code may be none of them: a sun, rather than an error every frame.
+  const Kind = LIGHTS[params.kind] ?? DirectionalLight;
+  let light = previous as Light;
+  if (!(previous instanceof Kind)) {
+    light = new Kind();
+    // A sun lights toward the origin, from above and in front until it has a Position3D.
+    if (light instanceof DirectionalLight) light.position.set(5, 10, 7);
+  }
+  paint(light.color, params.color);
   light.intensity = params.intensity;
   return light;
 };
 
+/** A camera with the lens of the params: `previous` when it is a perspective camera. */
 const cameraFor = (params: Params<Camera3D, "Camera3D">, previous?: Object3D) => {
   let camera = previous as PerspectiveCamera;
   if (!(previous instanceof PerspectiveCamera)) {

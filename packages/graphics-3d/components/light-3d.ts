@@ -21,7 +21,7 @@ export class Light3D {
   constructor(
     /** How it shines. @group Light */
     public kind: "ambient" | "directional" | "point" = "directional",
-    /** Any CSS color. @group Light @preset color */
+    /** A color: `#rrggbb`, `rgb(…)`, `hsl(…)` or a CSS name. @group Light @preset color */
     public color = "#ffffff",
     /** How strong it is: about 1 for ambient, 3 for the sun, more for a point light. @group Light */
     public intensity = 3,

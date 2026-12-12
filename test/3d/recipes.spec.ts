@@ -32,13 +32,12 @@ describe("recipes: 3D", () => {
 
     for (let i = 0; i < 60; i++) runOn(ctx);
 
-    const [cube, ball, sun, camera] = graphics.scene.children;
-    expect(graphics.scene.children).toHaveLength(4);
+    const [cube, ball, sun] = graphics.scene.children;
+    expect(graphics.scene.children).toHaveLength(3);
     expect(cube).toBeInstanceOf(Mesh);
     expect(cube?.position.y).toBeCloseTo(0.5);
     expect(ball?.position.x).toBe(1);
     expect(sun?.position.toArray()).toEqual([3, 5, 4]);
-    expect(graphics.camera).toBe(camera);
-    expect(camera?.position.toArray()).toEqual([0, 1, 6]);
+    expect(graphics.camera.position.toArray()).toEqual([0, 1, 6]);
   });
 });

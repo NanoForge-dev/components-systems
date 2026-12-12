@@ -14,7 +14,7 @@ export class Sphere3D {
   constructor(
     /** Units from the center to the surface. @group Sphere */
     public radius = 0.5,
-    /** Any CSS color. @group Sphere @preset color */
+    /** A color: `#rrggbb`, `rgb(…)`, `hsl(…)` or a CSS name. @group Sphere @preset color */
     public color = "#ffffff",
   ) {}
 }

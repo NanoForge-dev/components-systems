@@ -21,7 +21,7 @@ export class Box3D {
     public height = 1,
     /** Units along the z axis. @group Box */
     public depth = 1,
-    /** Any CSS color. @group Box @preset color */
+    /** A color: `#rrggbb`, `rgb(…)`, `hsl(…)` or a CSS name. @group Box @preset color */
     public color = "#ffffff",
   ) {}
 }

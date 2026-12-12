@@ -9,12 +9,14 @@ peer `three`, and registers `Graphics3DLibrary` in the client's `main.ts`.
   as a ground with `Rotation3D(-90, 0, 0)`.
 - `Light3D`: an `ambient`, `directional` (the sun) or `point` (a bulb) light. Until the scene has
   one, `draw3D` adds a default light, so shapes are never black.
-- `Camera3D`: the point of view, looking along -z. The first active one is shown; with none, the
-  library's camera at `(0, 0, 5)` looking at the origin.
+- `Camera3D`: the point of view. The first active one moves the library's camera (at first at
+  `(0, 0, 5)`, looking at the origin) to its entity's place, with its lens; with none, the camera
+  stays where it is.
 - `Object3DComponent`: any Three.js object you built, such as an `InstancedMesh` for many identical
   objects. It moves with the transform components like the shapes.
 - `draw3D`: gives each component its Three.js object and keeps it up to date. A removed component,
-  or a killed entity, loses its object, and its geometries, materials and textures are disposed.
+  or a killed entity, loses its object: a shape or a light is disposed with its geometry and
+  material, and an `Object3DComponent`'s object is only taken out of the scene, since it is yours.
 
 `toObject3D` (`object-3d.ts`) is the mapping from a component's params to its Three.js object.
 `draw3D` uses it, and so can the editor, so both show the same thing.

@@ -6,8 +6,9 @@ import { Object3D } from "@nanoforge-dev/graphics-3d/three";
  * (basics-3d) move it like the shapes.
  *
  * @remarks
- * Removing the component, or the entity, removes the object and disposes its geometries,
- * materials and textures.
+ * Removing the component, or the entity, takes the object out of the scene. It stays yours: its
+ * geometries, materials and textures may be shared with other objects, so dispose them when nothing
+ * uses them any more.
  *
  * @example
  * `new Object3DComponent(new Mesh(new TorusGeometry(), new MeshStandardMaterial()))`, with the

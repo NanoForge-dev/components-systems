@@ -5,9 +5,9 @@ import "@nanoforge-dev/graphics-3d/three";
  * with `Rotation3D` (basics-3d).
  *
  * @remarks
- * It looks along -z, from `(0, 0, 5)` until it has a `Position3D`. The first active camera is the
- * one shown; with none, the library's default camera is shown: at `(0, 0, 5)`, looking at the
- * origin.
+ * The first active one moves the library's camera: `draw3D` gives it this lens and the entity's
+ * `Position3D` and `Rotation3D`, or `(0, 0, 5)` looking along -z (at the origin) without them.
+ * `Scale3D` doesn't apply to a camera. With none active, the camera stays where it is.
  *
  * @component
  * @side client
