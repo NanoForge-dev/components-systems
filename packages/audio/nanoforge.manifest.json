@@ -1,7 +1,7 @@
 {
   "type": "package",
   "name": "@nanoforge/audio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sound effects and music: load them once, play a track per level, and let the player mute them.",
   "keywords": ["audio", "sound", "music", "mute"],
   "license": "MIT",
@@ -15,6 +15,7 @@
   },
   "contents": [
     { "kind": "@nanoforge/ecs:component", "path": "components/" },
-    { "kind": "@nanoforge/ecs:system", "path": "systems/" }
+    { "kind": "@nanoforge/ecs:system", "path": "systems/" },
+    { "kind": "asset", "path": "mute-state.ts" }
   ]
 }

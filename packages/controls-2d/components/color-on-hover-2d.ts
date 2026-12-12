@@ -14,7 +14,7 @@ export class ColorOnHover2D {
   name = "ColorOnHover2D";
 
   /** The drawable's color to give back when the cursor leaves, kept by `colorOnHover2D`. */
-  normalColor?: string;
+  normalColor?: string | undefined;
 
   constructor(
     /** A CSS color while the cursor is over it. @group Look @preset color */

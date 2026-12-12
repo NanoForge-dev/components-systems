@@ -27,7 +27,7 @@ export class DrawableRect2D {
   name = "DrawableRect2D";
 
   /** The rectangle on screen, made by `draw2D` the first time it draws it. */
-  shape?: Rect;
+  shape?: Rect | undefined;
 
   constructor(
     /** In pixels. @group Shape @preset size.width */

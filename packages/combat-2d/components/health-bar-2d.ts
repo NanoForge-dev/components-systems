@@ -22,9 +22,9 @@ export class HealthBar2D {
   name = "HealthBar2D";
 
   /** The whole bar on screen, made by `drawHealthBars2D` the first time it draws it. */
-  back?: Rect;
+  back?: Rect | undefined;
   /** The part of the bar showing the health left. */
-  fill?: Rect;
+  fill?: Rect | undefined;
 
   constructor(
     /** In pixels. @group Bar @preset size.width */

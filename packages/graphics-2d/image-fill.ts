@@ -2,6 +2,9 @@ import type { AssetContext } from "@nanoforge-dev/common";
 import type { ShapeConfig } from "@nanoforge-dev/graphics-2d";
 
 const images = new Map<string, HTMLImageElement>();
+// `undefined` clears an image set on an earlier frame: Konva's types refuse it under
+// `exactOptionalPropertyTypes`.
+const noImage = undefined as unknown as HTMLImageElement;
 
 /** Options of `imageFill`. */
 export interface ImageFillOptions {
@@ -27,7 +30,7 @@ export const imageFill = (
   centered = false,
   { crop, repeat = false }: ImageFillOptions = {},
 ): ShapeConfig => {
-  if (!path) return { fillPriority: "color", fillPatternImage: undefined };
+  if (!path) return { fillPriority: "color", fillPatternImage: noImage };
   let image = images.get(path);
   if (!image) {
     image = document.createElement("img");
@@ -39,7 +42,7 @@ export const imageFill = (
     }
     images.set(path, image);
   }
-  if (!image.naturalWidth) return { fillPriority: "color", fillPatternImage: undefined };
+  if (!image.naturalWidth) return { fillPriority: "color", fillPatternImage: noImage };
   if (repeat) {
     return {
       fillPriority: "pattern",

@@ -1,7 +1,7 @@
 {
   "type": "package",
   "name": "@nanoforge/combat-2d",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Health, damage and shooting in 2D: health bars, contact damage, and shooters fired by a player, a turret or the server, with bullets that look like a model.",
   "keywords": ["combat", "2d", "health", "damage", "shoot", "bullet", "shooter", "turret", "aim"],
   "license": "MIT",
@@ -18,6 +18,7 @@
   },
   "contents": [
     { "kind": "@nanoforge/ecs:component", "path": "components/" },
-    { "kind": "@nanoforge/ecs:system", "path": "systems/" }
+    { "kind": "@nanoforge/ecs:system", "path": "systems/" },
+    { "kind": "asset", "path": "collisions-of.ts" }
   ]
 }
