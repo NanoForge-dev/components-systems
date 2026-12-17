@@ -24,10 +24,16 @@ const projectOptions = (strict: boolean): ts.CompilerOptions => ({
   strict,
 });
 
-it.each([true, false])(
-  "the packages compile with the options of a project made with strict %s",
-  (strict) => {
-    const file = `${ROOT}tsconfig.json`;
+// The 2D and the 3D packages build apart (tsconfig.3d.json): both graphics libs type `ctx.graphics`.
+it.each([
+  ["tsconfig.json", true],
+  ["tsconfig.json", false],
+  ["tsconfig.3d.json", true],
+  ["tsconfig.3d.json", false],
+])(
+  "the packages of %s compile with the options of a project made with strict %s",
+  (tsconfig, strict) => {
+    const file = `${ROOT}${tsconfig}`;
     const { config } = ts.readConfigFile(file, ts.sys.readFile);
     const { options, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, ROOT);
     expect(fileNames.length).toBeGreaterThan(0);
